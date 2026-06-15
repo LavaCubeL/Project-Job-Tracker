@@ -1,0 +1,36 @@
+### Health check
+GET http://localhost:3000/health
+
+
+### Import application confirmation email
+POST http://localhost:3000/emails/import
+Content-Type: application/json
+
+{
+  "subject": "Thanks for applying to Acme",
+  "sender": "jobs@acme.com",
+  "body": "We received your application for Software Engineer."
+}
+
+
+### Import interview email
+POST http://localhost:3000/emails/import
+Content-Type: application/json
+
+{
+  "subject": "Interview for Backend Developer",
+  "sender": "recruiting@example.com",
+  "body": "Please share your availability to schedule a call."
+}
+
+
+### View imported emails
+GET http://localhost:3000/emails
+
+
+### View applications
+GET http://localhost:3000/applications
+
+
+### View application stats
+GET http://localhost:3000/applications/stats

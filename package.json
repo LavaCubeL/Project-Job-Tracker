@@ -1,0 +1,28 @@
+{
+  "name": "project-job-tracker",
+  "version": "0.1.0",
+  "description": "Starter backend template for an email-based job application tracker.",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "job-tracker",
+    "express",
+    "sqlite",
+    "email"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "imapflow": "^1.0.183",
+    "mailparser": "^3.7.2",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {}
+}
+
