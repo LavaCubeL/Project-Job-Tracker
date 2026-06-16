@@ -44,7 +44,17 @@ test("keeps unknown emails as unknown", () => {
     body: "Here are this week's updates."
   });
 
+
   assert.equal(parsed.isJobRelated, false);
   assert.equal(parsed.status, "unknown");
 });
 
+test("detects an offer email", () => {
+const parsed = parseJobEmail({
+  subject: " employment signature",
+  sender: "pandaTalent@example.com",
+  body: "Your Employment Agreement is now available for review and signature."
+  
+});
+assert.equal(parsed.status, "offer")
+});

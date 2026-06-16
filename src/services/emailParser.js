@@ -1,11 +1,11 @@
 const STATUS_RULES = [
   {
     status: "offer",
-    patterns: [/offer/i, /pleased to offer/i, /job offer/i]
+    patterns: [/offer/i, /pleased to offer/i, /job offer/i,/make a great addition/i, /Your Employment Agreement/i]
   },
   {
     status: "interview",
-    patterns: [/interview/i, /schedule a call/i, /meet with/i, /next round/i]
+    patterns: [/interview with /i, /schedule a call/i, /meet with/i, /next round/i,/You've been invited to an interview/i]
   },
   {
     status: "rejected",
@@ -13,7 +13,7 @@ const STATUS_RULES = [
   },
   {
     status: "applied",
-    patterns: [/application received/i, /thanks for applying/i, /thank you for applying/i, /we received your application/i]
+    patterns: [/application received/i, /thanks for applying/i, /thank you for applying/i, /we received your application/i,/thank you for submitting your application/i ]
   }
 ];
 
