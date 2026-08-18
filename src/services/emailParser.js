@@ -1,20 +1,57 @@
 const STATUS_RULES = [
   {
     status: "offer",
-    patterns: [/offer/i, /pleased to offer/i, /job offer/i,/make a great addition/i, /Your Employment Agreement/i]
+    patterns: [
+      /\b(?:formal\s+)?job offer\b/i,
+      /\boffer (?:of|for) employment\b/i,
+      /\bemployment (?:offer|agreement)\b/i,
+      /\boffer letter\b/i,
+      /\b(?:pleased|delighted|excited|happy) to (?:extend|make) (?:you )?an? offer\b/i,
+      /\b(?:pleased|delighted|excited|happy) to offer you (?:the|a) (?:position|role)\b/i,
+      /\bwe(?:'d| would) like to offer you (?:the|a) (?:position|role)\b/i,
+      /\bcongratulations.{0,80}\boffer (?:you|of employment|for the (?:position|role))\b/is
+    ]
   },
   {
     status: "interview",
-    patterns: [/interview with /i, /schedule a call/i, /meet with/i, /next round/i,/You've been invited to an interview/i]
+    patterns: [
+      /\binterview (?:with|for)\b/i,
+      /\binvit(?:e|ed|ation).{0,80}\binterview\b/is,
+      /\binterview.{0,80}\b(?:schedule|availability|calendar)\b/is,
+      /\b(?:schedule|availability|calendar).{0,80}\binterview\b/is,
+      /\b(?:application|candidacy|hiring process|recruiter|recruiting).{0,160}\b(?:schedule a call|meet with|next round)\b/is,
+      /\b(?:schedule a call|meet with|next round).{0,160}\b(?:application|candidacy|hiring process|recruiter|recruiting)\b/is
+    ]
   },
   {
     status: "rejected",
-    patterns: [/not moving forward/i, /unfortunately/i, /other candidates/i, /not selected/i]
+    patterns: [
+      /\bnot (?:be )?moving forward with (?:your|the) (?:application|candidacy)\b/i,
+      /\b(?:application|candidacy).{0,120}\bnot (?:be )?moving forward\b/is,
+      /\b(?:not selected|not chosen) (?:for|to (?:advance|move forward|continue))\b/i,
+      /\b(?:move|moving|proceed|proceeding|pursue|pursuing) (?:forward )?with (?:another|other) candidates?\b/i,
+      /\b(?:unfortunately|regrettably).{0,180}\b(?:not moving forward|not selected|not chosen|other candidates|unable to proceed|not be advancing|won't be advancing|will not be advancing)\b/is,
+      /\b(?:not moving forward|not selected|not chosen|other candidates|unable to proceed|not be advancing|won't be advancing|will not be advancing).{0,180}\b(?:application|candidacy|position|role)\b/is
+    ]
   },
   {
     status: "applied",
-    patterns: [/application received/i, /thanks for applying/i, /thank you for applying/i, /we received your application/i,/thank you for submitting your application/i ]
+    patterns: [
+      /\b(?:job )?application (?:has been |was )?(?:received|submitted)\b/i,
+      /\b(?:thanks|thank you) for applying\b/i,
+      /\bwe(?:'ve| have)? received your application\b/i,
+      /\b(?:thanks|thank you) for submitting your application\b/i,
+      /\bconfirmation of your application\b/i,
+      /\byou (?:have |successfully )?applied (?:for|to)\b/i,
+      /\byour application (?:for|to).{0,100}\bhas been (?:received|submitted)\b/is
+    ]
   }
+];
+
+const DIRECT_APPLICATION_PATTERNS = [
+  /\b(?:application|candidacy) (?:for|to) (?:the )?.{2,100}\b(?:position|role|job)\b/is,
+  /\b(?:assessment|take-home assignment|coding challenge).{0,120}\b(?:application|candidate|position|role)\b/is,
+  /\b(?:application|candidate|position|role).{0,120}\b(?:assessment|take-home assignment|coding challenge)\b/is
 ];
 
 function parseJobEmail({ subject = "", sender = "", body = "", receivedAt = "" }) {
@@ -24,7 +61,7 @@ function parseJobEmail({ subject = "", sender = "", body = "", receivedAt = "" }
   const role = detectRole(text);
 
   return {
-    isJobRelated: status !== "unknown" || /job|career|application|applying|recruit/i.test(text),
+    isJobRelated: status !== "unknown" || DIRECT_APPLICATION_PATTERNS.some((pattern) => pattern.test(text)),
     status,
     company,
     role,

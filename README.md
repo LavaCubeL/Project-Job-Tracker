@@ -31,12 +31,16 @@ npm.cmd run dev
 
 The API starts on `http://localhost:3000` by default.
 
+Open that address in your browser to use the dashboard. It shows status totals,
+the latest applications, filtering, refresh, and a button to scan Gmail.
+
 ## API Starter Routes
 
 ```text
 GET    /health
 POST   /emails/import
 POST   /emails/scan
+POST   /emails/imap/test
 GET    /emails
 GET    /applications
 GET    /applications/:id
@@ -69,3 +73,23 @@ TEMPLATE_DETAILS.md
 5. Add request validation for incoming email and application updates.
 6. Add scan limits to the IMAP scanner before using it with a large inbox.
 7. Add authentication before deploying anywhere public.
+
+## Gmail IMAP Setup
+
+The scanner connects to Gmail over read-only IMAP. Copy `.env.example` to `.env`,
+set `IMAP_USER` to your Gmail address, and set `IMAP_PASSWORD` to a Google app
+password. Do not use your normal Google Account password or commit `.env`.
+
+An app password requires 2-Step Verification and may not be available for some
+managed, security-key-only, or Advanced Protection accounts. OAuth should be used
+before turning this local project into an app for other users.
+
+Test the connection before scanning:
+
+```text
+POST /emails/imap/test
+POST /emails/scan
+```
+
+Scanning is read-only, limited by `IMAP_MAX_MESSAGES`, restricted to the configured
+lookback window, and remembers the last processed Gmail IMAP UID.

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Job Tracker Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/dashboard.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Email job tracker</p>
+          <h1>Your job search, in one place</h1>
+          <p class="intro">Review updates detected from Gmail without checking every employer portal.</p>
+        </div>
+        <div class="actions">
+          <button class="button secondary" id="refresh-button" type="button">Refresh</button>
+          <button class="button primary" id="scan-button" type="button">Scan Gmail</button>
+        </div>
+      </header>
+
+      <div class="notice" id="notice" role="status" aria-live="polite">Loading your applications…</div>
+
+      <section class="stats" aria-label="Application summary">
+        <article class="stat-card total"><span>Total</span><strong id="total-count">0</strong></article>
+        <article class="stat-card applied"><span>Applied</span><strong id="applied-count">0</strong></article>
+        <article class="stat-card interview"><span>Interviews</span><strong id="interview-count">0</strong></article>
+        <article class="stat-card offer"><span>Offers</span><strong id="offer-count">0</strong></article>
+        <article class="stat-card rejected"><span>Closed</span><strong id="rejected-count">0</strong></article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Applications</p>
+            <h2>Latest activity</h2>
+          </div>
+          <label class="filter">
+            <span>Status</span>
+            <select id="status-filter">
+              <option value="all">All statuses</option>
+              <option value="applied">Applied</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+              <option value="unknown">Needs review</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Company</th><th>Role</th><th>Status</th><th>Application date</th><th>Last update</th></tr></thead>
+            <tbody id="applications-body"></tbody>
+          </table>
+          <div class="empty" id="empty-state" hidden>No applications match this filter.</div>
+        </div>
+      </section>
+
+      <p class="footnote">Email is the quick overview. Keep employer portals for forms, documents, and updates that are not sent by email.</p>
+    </main>
+  </body>
+</html>

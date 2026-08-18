@@ -1,5 +1,5 @@
 const { importRawEmail } = require("../services/emailImportService");
-const { scanInbox } = require("../services/imapScanner");
+const { scanInbox, testConnection } = require("../services/imapScanner");
 const { getDb } = require("../db/database");
 
 function importEmail(req, res, next) {
@@ -13,6 +13,12 @@ function importEmail(req, res, next) {
 
 function scanEmails(_req, res, next) {
   scanInbox()
+    .then((result) => res.json(result))
+    .catch(next);
+}
+
+function testImapConnection(_req, res, next) {
+  testConnection()
     .then((result) => res.json(result))
     .catch(next);
 }
@@ -32,6 +38,6 @@ function listEmails(_req, res, next) {
 module.exports = {
   importEmail,
   listEmails,
-  scanEmails
+  scanEmails,
+  testImapConnection
 };
-

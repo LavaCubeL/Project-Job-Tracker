@@ -9,6 +9,12 @@ function importRawEmail(input) {
   const sender = String(input.sender || "").trim() || null;
   const receivedAt = input.receivedAt || input.received_at || new Date().toISOString();
   const rawBody = String(input.body || input.rawBody || "").trim();
+  const messageId = cleanOptional(input.messageId);
+  const imapAccount = cleanOptional(input.imapAccount);
+  const imapMailbox = cleanOptional(input.imapMailbox);
+  const imapUid = Number.isInteger(input.imapUid) ? input.imapUid : null;
+  const gmailMessageId = cleanOptional(input.gmailMessageId);
+  const gmailThreadId = cleanOptional(input.gmailThreadId);
 
   if (!subject || !rawBody) {
     const err = new Error("subject and body are required");
@@ -21,17 +27,41 @@ function importRawEmail(input) {
   const parseStatus = parsed.isJobRelated ? "parsed" : "ignored";
 
   const insertEmail = getDb().prepare(`
-    INSERT OR IGNORE INTO emails (sender, subject, received_at, raw_body, body_hash, parse_status)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT OR IGNORE INTO emails (
+      sender, subject, received_at, raw_body, body_hash, message_id,
+      imap_account, imap_mailbox, imap_uid, gmail_message_id,
+      gmail_thread_id, parse_status
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const emailResult = insertEmail.run(sender, subject, receivedAt, rawBody, bodyHash, parseStatus);
+  const emailResult = insertEmail.run(
+    sender,
+    subject,
+    receivedAt,
+    rawBody,
+    bodyHash,
+    messageId,
+    imapAccount,
+    imapMailbox,
+    imapUid,
+    gmailMessageId,
+    gmailThreadId,
+    parseStatus
+  );
   const created = emailResult.changes > 0;
   const emailId = created
     ? emailResult.lastInsertRowid
-    : getDb()
-        .prepare("SELECT id FROM emails WHERE sender IS ? AND subject = ? AND received_at = ? AND body_hash = ?")
-        .get(sender, subject, receivedAt, bodyHash).id;
+    : findExistingEmail({
+        sender,
+        subject,
+        receivedAt,
+        bodyHash,
+        messageId,
+        imapAccount,
+        imapMailbox,
+        imapUid
+      }).id;
 
   let application = null;
 
@@ -67,5 +97,27 @@ function importRawEmail(input) {
   };
 }
 
-module.exports = { importRawEmail };
+function findExistingEmail({ sender, subject, receivedAt, bodyHash, messageId, imapAccount, imapMailbox, imapUid }) {
+  if (messageId) {
+    const byMessageId = getDb().prepare("SELECT id FROM emails WHERE message_id = ?").get(messageId);
+    if (byMessageId) return byMessageId;
+  }
 
+  if (imapAccount && imapMailbox && imapUid !== null) {
+    const byUid = getDb()
+      .prepare("SELECT id FROM emails WHERE imap_account = ? AND imap_mailbox = ? AND imap_uid = ?")
+      .get(imapAccount, imapMailbox, imapUid);
+    if (byUid) return byUid;
+  }
+
+  return getDb()
+    .prepare("SELECT id FROM emails WHERE sender IS ? AND subject = ? AND received_at = ? AND body_hash = ?")
+    .get(sender, subject, receivedAt, bodyHash);
+}
+
+function cleanOptional(value) {
+  const cleaned = String(value || "").trim();
+  return cleaned || null;
+}
+
+module.exports = { importRawEmail };

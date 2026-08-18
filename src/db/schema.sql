@@ -5,9 +5,23 @@ CREATE TABLE IF NOT EXISTS emails (
   received_at TEXT,
   raw_body TEXT NOT NULL,
   body_hash TEXT NOT NULL,
+  message_id TEXT,
+  imap_account TEXT,
+  imap_mailbox TEXT,
+  imap_uid INTEGER,
+  gmail_message_id TEXT,
+  gmail_thread_id TEXT,
   parse_status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(sender, subject, received_at, body_hash)
+);
+
+CREATE TABLE IF NOT EXISTS imap_sync_state (
+  account TEXT NOT NULL,
+  mailbox TEXT NOT NULL,
+  last_uid INTEGER NOT NULL DEFAULT 0,
+  last_scanned_at TEXT,
+  PRIMARY KEY (account, mailbox)
 );
 
 CREATE TABLE IF NOT EXISTS job_applications (
@@ -31,4 +45,3 @@ CREATE TABLE IF NOT EXISTS status_history (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE
 );
-

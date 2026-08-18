@@ -1,5 +1,6 @@
 const express = require("express");
 const morgan = require("morgan");
+const path = require("path");
 const emailRoutes = require("./routes/emailRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
 
@@ -8,6 +9,7 @@ function createApp() {
 
   app.use(morgan("dev"));
   app.use(express.json({ limit: "1mb" }));
+  app.use(express.static(path.join(__dirname, "public")));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
@@ -31,4 +33,3 @@ function createApp() {
 }
 
 module.exports = { createApp };
-
