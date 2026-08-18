@@ -66,27 +66,7 @@ function importRawEmail(input) {
   let application = null;
 
   if (created && parsed.isJobRelated) {
-    const result = getDb()
-      .prepare(`
-        INSERT INTO job_applications (company, role, status, source_email_id, application_date, notes)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `)
-      .run(
-        parsed.company,
-        parsed.role,
-        parsed.status,
-        emailId,
-        parsed.applicationDate,
-        parsed.nextAction ? `Next action: ${parsed.nextAction}` : null
-      );
-
-    getDb()
-      .prepare("INSERT INTO status_history (application_id, status, source, notes) VALUES (?, ?, ?, ?)")
-      .run(result.lastInsertRowid, parsed.status, "email_parser", "Created from imported email");
-
-    application = getDb()
-      .prepare("SELECT * FROM job_applications WHERE id = ?")
-      .get(result.lastInsertRowid);
+    application = upsertApplicationFromEmail(parsed, emailId);
   }
 
   return {
@@ -95,6 +75,64 @@ function importRawEmail(input) {
     parsed,
     application
   };
+}
+
+function upsertApplicationFromEmail(parsed, emailId) {
+  const db = getDb();
+  const existing = findMatchingApplication(parsed);
+  const notes = parsed.nextAction ? `Next action: ${parsed.nextAction}` : null;
+
+  if (existing) {
+    db.prepare(`
+      UPDATE job_applications
+      SET status = ?, role = COALESCE(role, ?), source_email_id = ?,
+          notes = COALESCE(?, notes), last_updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(parsed.status, parsed.role, emailId, notes, existing.id);
+
+    if (existing.status !== parsed.status) {
+      db.prepare("INSERT INTO status_history (application_id, status, source, notes) VALUES (?, ?, ?, ?)")
+        .run(existing.id, parsed.status, "email_parser", `Updated from imported email ${emailId}`);
+    }
+
+    return db.prepare("SELECT * FROM job_applications WHERE id = ?").get(existing.id);
+  }
+
+  const result = db.prepare(`
+    INSERT INTO job_applications (company, role, status, source_email_id, application_date, notes)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(parsed.company, parsed.role, parsed.status, emailId, parsed.applicationDate, notes);
+
+  db.prepare("INSERT INTO status_history (application_id, status, source, notes) VALUES (?, ?, ?, ?)")
+    .run(result.lastInsertRowid, parsed.status, "email_parser", "Created from imported email");
+
+  return db.prepare("SELECT * FROM job_applications WHERE id = ?").get(result.lastInsertRowid);
+}
+
+function findMatchingApplication(parsed) {
+  if (!parsed.company) return null;
+
+  const company = normalize(parsed.company);
+  const role = normalize(parsed.role);
+  const candidates = getDb().prepare(`
+    SELECT * FROM job_applications
+    WHERE status != 'rejected'
+    ORDER BY datetime(application_date) DESC, id DESC
+  `).all().filter((application) => normalize(application.company) === company);
+
+  if (role) {
+    return candidates.find((application) => normalize(application.role) === role) || null;
+  }
+
+  // Without a role, only reconcile when the company identifies one active row.
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+function normalize(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function findExistingEmail({ sender, subject, receivedAt, bodyHash, messageId, imapAccount, imapMailbox, imapUid }) {

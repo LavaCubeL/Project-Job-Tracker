@@ -26,6 +26,7 @@ const STATUS_RULES = [
   {
     status: "rejected",
     patterns: [
+      /\bunable to find a good match\b/i,
       /\bnot (?:be )?moving forward with (?:your|the) (?:application|candidacy)\b/i,
       /\b(?:application|candidacy).{0,120}\bnot (?:be )?moving forward\b/is,
       /\b(?:not selected|not chosen) (?:for|to (?:advance|move forward|continue))\b/i,
@@ -56,7 +57,9 @@ const DIRECT_APPLICATION_PATTERNS = [
 
 function parseJobEmail({ subject = "", sender = "", body = "", receivedAt = "" }) {
   const text = `${subject}\n${body}`;
-  const status = detectStatus(text);
+  // A polite application-confirmation subject is sometimes reused for a later
+  // rejection. Treat explicit rejection language in the body as authoritative.
+  const status = detectStatus(subject, body);
   const company = detectCompany({ subject, sender, body });
   const role = detectRole(text);
 
@@ -70,7 +73,13 @@ function parseJobEmail({ subject = "", sender = "", body = "", receivedAt = "" }
   };
 }
 
-function detectStatus(text) {
+function detectStatus(subject, body) {
+  const rejectionRule = STATUS_RULES.find((rule) => rule.status === "rejected");
+  if (rejectionRule.patterns.some((pattern) => pattern.test(body))) {
+    return "rejected";
+  }
+
+  const text = `${subject}\n${body}`;
   for (const rule of STATUS_RULES) {
     if (rule.patterns.some((pattern) => pattern.test(text))) {
       return rule.status;
@@ -83,6 +92,7 @@ function detectStatus(text) {
 function detectCompany({ subject, sender, body }) {
   const combined = `${subject}\n${body}`;
   const companyMatch =
+    subject.match(/\b(?:thanks|thank you) for applying to\s+([A-Z][A-Za-z0-9&.,' -]{1,50})/i) ||
     combined.match(/(?:at|with|from)\s+([A-Z][A-Za-z0-9&.,' -]{1,50})/) ||
     combined.match(/([A-Z][A-Za-z0-9&.,' -]{1,50})\s+(?:careers|recruiting|talent)/i);
 

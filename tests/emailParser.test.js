@@ -180,3 +180,15 @@ test("detects a rejection that politely mentions other candidates", () => {
   assert.equal(parsed.status, "rejected");
   assert.equal(parsed.isJobRelated, true);
 });
+
+test("prioritizes body rejection evidence over an application-confirmation subject", () => {
+  const parsed = parseJobEmail({
+    subject: "Thank you for applying to Jane Street",
+    sender: "jobs@recruitment.janestreet.com",
+    body: "Unfortunately, we are unable to find a good match for your skills and credentials at this time."
+  });
+
+  assert.equal(parsed.status, "rejected");
+  assert.equal(parsed.company, "Jane Street");
+  assert.equal(parsed.isJobRelated, true);
+});
