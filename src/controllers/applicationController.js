@@ -56,7 +56,7 @@ function updateApplication(req, res, next) {
 
     getDb()
       .prepare(`UPDATE job_applications SET ${setClause}, last_updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
-      .run(values);
+      .run(...values);
 
     if (updates.status && updates.status !== existing.status) {
       getDb()

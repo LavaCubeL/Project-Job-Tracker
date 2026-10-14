@@ -40,7 +40,7 @@ const STATUS_RULES = [
     patterns: [
       /\b(?:job )?application (?:has been |was )?(?:received|submitted)\b/i,
       /\b(?:thanks|thank you) for applying\b/i,
-      /\bwe(?:'ve| have)? received your application\b/i,
+      /\bwe(?:['’]ve| have)? received your application\b/i,
       /\b(?:thanks|thank you) for submitting your application\b/i,
       /\bconfirmation of your application\b/i,
       /\byou (?:have |successfully )?applied (?:for|to)\b/i,
@@ -69,7 +69,7 @@ function parseJobEmail({ subject = "", sender = "", body = "", receivedAt = "" }
     company,
     role,
     applicationDate: receivedAt || null,
-    nextAction: detectNextAction(text)
+    nextAction: detectNextAction(withoutConditionalInterviewSentences(text))
   };
 }
 
@@ -80,8 +80,10 @@ function detectStatus(subject, body) {
   }
 
   const text = `${subject}\n${body}`;
+  const interviewText = withoutConditionalInterviewSentences(text);
   for (const rule of STATUS_RULES) {
-    if (rule.patterns.some((pattern) => pattern.test(text))) {
+    const evidence = rule.status === "interview" ? interviewText : text;
+    if (rule.patterns.some((pattern) => pattern.test(evidence))) {
       return rule.status;
     }
   }
@@ -89,10 +91,33 @@ function detectStatus(subject, body) {
   return "unknown";
 }
 
+function withoutConditionalInterviewSentences(text) {
+  // Acknowledgements often describe interviews that depend on a future
+  // selection decision. Keep separate, actual invitations as evidence.
+  const selectionConditions = [
+    /\bif\s+(?:your|the)\s+(?:qualifications?|skills?|experience|profile)\b.{0,100}\b(?:match|matches|meet|meets|fit|fits)\b/i,
+    /\bif\s+(?:you\s+(?:are\s+)?|you['’]re\s+)?(?:selected|shortlisted)\b/i,
+    /\b(?:if|should)\s+(?:your|the)\s+application\b.{0,80}\b(?:selected|shortlisted)\b/i,
+    /\bshould\s+you\s+be\s+(?:selected|shortlisted)\b/i
+  ];
+  return text.split(/(?<=[.!?])\s+|\n+/)
+    .filter((sentence) => !selectionConditions.some((pattern) => pattern.test(sentence)))
+    .join("\n");
+}
+
 function detectCompany({ subject, sender, body }) {
-  const combined = `${subject}\n${body}`;
+  // HTML-only emails include markup and styles that are not employer text.
+  const readableBody = body
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const combined = `${subject}\n${readableBody}`;
   const companyMatch =
     subject.match(/\b(?:thanks|thank you) for applying to\s+([A-Z][A-Za-z0-9&.,' -]{1,50})/i) ||
+    // Prefer an explicit employer signature to a shared platform's domain.
+    readableBody.match(/\b(?:regards|sincerely)[,\s]+(?:the\s+)?([A-Z][A-Za-z0-9&.' -]{1,50}?)\s+(?:people acquisition|talent acquisition|recruiting|recruitment|human resources|hr)\s+team\b/i) ||
     combined.match(/(?:at|with|from)\s+([A-Z][A-Za-z0-9&.,' -]{1,50})/) ||
     combined.match(/([A-Z][A-Za-z0-9&.,' -]{1,50})\s+(?:careers|recruiting|talent)/i);
 

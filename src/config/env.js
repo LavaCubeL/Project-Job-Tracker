@@ -6,6 +6,7 @@ function positiveInteger(value, fallback) {
 }
 
 const env = {
+  host: process.env.HOST || "127.0.0.1",
   port: Number(process.env.PORT || 3000),
   databasePath: process.env.DATABASE_PATH || "./data/job-tracker.sqlite",
   imap: {

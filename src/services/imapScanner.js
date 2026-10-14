@@ -35,10 +35,16 @@ async function scanInbox(options = {}) {
         )) {
           const parsed = await parseMessage(message.source);
           const result = importEmail({
-            subject: parsed.subject || message.envelope?.subject || "",
+            // Real inbox messages can omit a subject or readable body. Keep
+            // their remaining content so one such message cannot stop syncing.
+            subject: String(parsed.subject || "").trim()
+              || String(message.envelope?.subject || "").trim()
+              || "(No subject)",
             sender: parsed.from?.text || formatSender(message.envelope?.from),
             receivedAt: toIsoDate(parsed.date || message.internalDate),
-            body: parsed.text || parsed.html || "",
+            body: String(parsed.text || "").trim()
+              || String(parsed.html || "").trim()
+              || "(No text content)",
             messageId: parsed.messageId || message.envelope?.messageId || null,
             imapAccount: env.imap.user,
             imapMailbox: env.imap.mailbox,
